@@ -7,7 +7,15 @@ import {
   signInWithPopup, 
   signOut as firebaseSignOut 
 } from 'firebase/auth';
-import { auth, googleProvider, getUserRole, COORDINATION_EMAIL } from '../lib/firebase';
+import {
+  auth,
+  googleProvider,
+  getUserRole,
+  getEscalaProfile,
+  getProfileDisplayLabel,
+  EscalaProfile,
+  ProfileDisplayLabel,
+} from '../lib/firebase';
 
 export type UserRole = 'Coordenação' | 'Leitor';
 
@@ -16,6 +24,8 @@ interface AuthContextType {
   userEmail: string | null;
   isAuthenticated: boolean;
   role: UserRole;
+  escalaProfile: EscalaProfile;
+  profileLabel: ProfileDisplayLabel;
   isCoordination: boolean;
   isReader: boolean;
   loading: boolean;
@@ -43,6 +53,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const effectiveEmail = user?.email || null;
   const role: UserRole = getUserRole(effectiveEmail);
+  const escalaProfile: EscalaProfile = getEscalaProfile(effectiveEmail);
+  const profileLabel: ProfileDisplayLabel = getProfileDisplayLabel(escalaProfile);
   const isCoordination = role === 'Coordenação';
   const isReader = role === 'Leitor';
 
@@ -100,6 +112,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         userEmail: effectiveEmail,
         isAuthenticated,
         role,
+        escalaProfile,
+        profileLabel,
         isCoordination,
         isReader,
         loading,

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Member, ReplacementRecord, WarningRecord, MONTH_COLUMNS } from '../types/league';
 import { CustomDatePicker } from './CustomDatePicker';
+import { ModalPortal } from './ModalPortal';
 import { 
   calculateReplacementDeadline, 
   syncMemberReplacementsDeadlines,
@@ -242,8 +243,9 @@ export const QuickReplacementModal: React.FC<QuickReplacementModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs transition-opacity duration-200 animate-fadeIn flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-full sm:max-w-md w-full p-4 sm:p-5 shadow-2xl relative space-y-4 my-auto max-h-[96dvh] flex flex-col overflow-y-auto animate-modalPop">
+    <ModalPortal>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
+        <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto my-auto bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow-2xl relative space-y-4 flex flex-col animate-modalPop">
         <button
           type="button"
           onClick={onClose}
@@ -389,8 +391,9 @@ export const QuickReplacementModal: React.FC<QuickReplacementModalProps> = ({
             </button>
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 };
 
@@ -415,16 +418,25 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
   );
   const [date, setDate] = useState(editingWarning?.warning.date || todayStr);
   const [reason, setReason] = useState(editingWarning?.warning.reason || '');
-  const [active, setActive] = useState(
-    editingWarning ? editingWarning.warning.active : true
+  const [severity, setSeverity] = useState<'leve' | 'moderada' | 'grave'>(
+    editingWarning?.warning.severity || 'moderada'
   );
+  const [status, setStatus] = useState<'ativa' | 'justificada' | 'arquivada'>(() => {
+    if (!editingWarning) return 'ativa';
+    if (editingWarning.warning.status) return editingWarning.warning.status;
+    return editingWarning.warning.active ? 'ativa' : 'arquivada';
+  });
 
   useEffect(() => {
     if (editingWarning) {
       setSelectedMemberId(editingWarning.memberId);
       setDate(editingWarning.warning.date);
       setReason(editingWarning.warning.reason);
-      setActive(editingWarning.warning.active);
+      setSeverity(editingWarning.warning.severity || 'moderada');
+      setStatus(
+        editingWarning.warning.status ||
+          (editingWarning.warning.active ? 'ativa' : 'arquivada')
+      );
     }
   }, [editingWarning]);
 
@@ -433,6 +445,8 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
     const targetMember = members.find(m => m.id === selectedMemberId);
     if (!targetMember || !reason.trim()) return;
 
+    const isActive = status === 'ativa';
+
     if (editingWarning) {
       const updatedWarnings = targetMember.warnings.map(w =>
         w.id === editingWarning.warning.id
@@ -440,7 +454,9 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
               ...w,
               date: date.trim(),
               reason: reason.trim(),
-              active,
+              severity,
+              status,
+              active: isActive,
             }
           : w
       );
@@ -454,8 +470,9 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
         id: `w-${Date.now()}`,
         date: date.trim() || todayStr,
         reason: reason.trim(),
-        severity: 'moderada',
-        active,
+        severity,
+        status,
+        active: isActive,
       };
 
       onUpdateMember({
@@ -468,8 +485,9 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs transition-opacity duration-200 animate-fadeIn flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-full sm:max-w-md w-full p-4 sm:p-5 shadow-2xl relative space-y-4 my-auto max-h-[96dvh] flex flex-col overflow-y-auto animate-modalPop">
+    <ModalPortal>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
+        <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto my-auto bg-slate-900 border border-slate-700 rounded-2xl p-4 sm:p-5 shadow-2xl relative space-y-4 flex flex-col animate-modalPop">
         <button
           type="button"
           onClick={onClose}
@@ -511,14 +529,46 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
             </select>
           </div>
 
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <CustomDatePicker
+                label="Data da Ocorrência"
+                required
+                value={date}
+                onChange={val => setDate(val)}
+                format="BR"
+              />
+            </div>
+
+            <div>
+              <label className="text-slate-300 uppercase font-semibold block text-[10px] mb-1">
+                Gravidade *
+              </label>
+              <select
+                value={severity}
+                onChange={e => setSeverity(e.target.value as 'leve' | 'moderada' | 'grave')}
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white font-medium"
+              >
+                <option value="leve">Leve</option>
+                <option value="moderada">Moderada</option>
+                <option value="grave">Grave</option>
+              </select>
+            </div>
+          </div>
+
           <div>
-            <CustomDatePicker
-              label="Data da Ocorrência"
-              required
-              value={date}
-              onChange={val => setDate(val)}
-              format="BR"
-            />
+            <label className="text-slate-300 uppercase font-semibold block text-[10px] mb-1">
+              Status da Advertência *
+            </label>
+            <select
+              value={status}
+              onChange={e => setStatus(e.target.value as 'ativa' | 'justificada' | 'arquivada')}
+              className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white font-medium"
+            >
+              <option value="ativa">Ativa (vigente no prontuário)</option>
+              <option value="justificada">Justificada</option>
+              <option value="arquivada">Arquivada / Concluída</option>
+            </select>
           </div>
 
           <div>
@@ -533,18 +583,6 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
               onChange={e => setReason(e.target.value)}
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white"
             />
-          </div>
-
-          <div className="p-3 bg-slate-800/60 rounded-xl border border-slate-700/70">
-            <label className="flex items-center gap-2 cursor-pointer text-slate-200">
-              <input
-                type="checkbox"
-                checked={active}
-                onChange={e => setActive(e.target.checked)}
-                className="w-4 h-4 rounded text-rose-600 border-slate-700"
-              />
-              <span className="font-semibold text-xs">Advertência Ativa (vigente no prontuário)</span>
-            </label>
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
@@ -563,8 +601,9 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
             </button>
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 };
 
@@ -595,8 +634,9 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs transition-opacity duration-200 animate-fadeIn flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-      <div className="bg-slate-900 border border-rose-900/60 rounded-2xl max-w-md w-full p-5 shadow-2xl relative space-y-4 my-auto animate-modalPop">
+    <ModalPortal>
+      <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fadeIn">
+        <div className="w-full max-w-md max-h-[85dvh] overflow-y-auto my-auto bg-slate-900 border border-rose-900/60 rounded-2xl p-5 shadow-2xl relative space-y-4 animate-modalPop">
         <button
           type="button"
           onClick={onClose}
@@ -665,7 +705,8 @@ export const DeleteMemberModal: React.FC<DeleteMemberModalProps> = ({
             </button>
           </div>
         </form>
+        </div>
       </div>
-    </div>
+    </ModalPortal>
   );
 };

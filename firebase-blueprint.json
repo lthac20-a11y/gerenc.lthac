@@ -42,6 +42,27 @@
         "cityState": { "type": "string" }
       },
       "required": ["leagueName", "leagueAcronym", "institution"]
+    },
+    "EscalaDay": {
+      "title": "EscalaDay",
+      "description": "Daily shift assignments for Diurno and Noturno slots on a specific calendar date (YYYY-MM-DD).",
+      "type": "object",
+      "properties": {
+        "diurno": { "type": "string", "maxLength": 120 },
+        "noturno1": { "type": "string", "maxLength": 120 },
+        "noturno2": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["diurno", "noturno1", "noturno2"]
+    },
+    "EscalaLiberacao": {
+      "title": "EscalaLiberacao",
+      "description": "Monthly release permissions controlling whether Internos and Ligantes can edit shifts for a given month (YYYY-MM).",
+      "type": "object",
+      "properties": {
+        "internos": { "type": "boolean" },
+        "ligantes": { "type": "boolean" }
+      },
+      "required": ["internos", "ligantes"]
     }
   },
   "firestore": {
@@ -52,6 +73,14 @@
     "/config/league": {
       "schema": "LeagueConfig",
       "description": "Stores the central settings and parameters for the academic league."
+    },
+    "/escalas/{dateId}": {
+      "schema": "EscalaDay",
+      "description": "Stores daily Diurno and Noturno roster entries keyed by YYYY-MM-DD."
+    },
+    "/escala_liberacoes/{monthId}": {
+      "schema": "EscalaLiberacao",
+      "description": "Stores monthly edit release flags for Internos and Ligantes keyed by YYYY-MM."
     }
   }
 }

@@ -18,6 +18,30 @@ export const db = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();
 
 export const COORDINATION_EMAIL = 'lthac20@gmail.com';
+export const INTERNO_EMAIL = 'internoslthac@gmail.com';
+export const LIGANTE_EMAIL = 'liganteslthac@gmail.com';
+
+export type EscalaProfile = 'coordenacao' | 'interno' | 'ligante';
+export type ProfileDisplayLabel = 'Admin' | 'Interno' | 'Ligante';
+
+export function getEscalaProfile(email: string | null | undefined): EscalaProfile {
+  const normalized = (email || '').toLowerCase().trim();
+  if (normalized === COORDINATION_EMAIL) return 'coordenacao';
+  if (normalized === INTERNO_EMAIL) return 'interno';
+  if (normalized === LIGANTE_EMAIL) return 'ligante';
+  return 'ligante';
+}
+
+export function getProfileDisplayLabel(profile: EscalaProfile): ProfileDisplayLabel {
+  switch (profile) {
+    case 'coordenacao':
+      return 'Admin';
+    case 'interno':
+      return 'Interno';
+    default:
+      return 'Ligante';
+  }
+}
 
 export function getUserRole(email: string | null | undefined): 'Coordenação' | 'Leitor' {
   if (!email) return 'Leitor';

@@ -3,8 +3,8 @@ import { Header } from './components/Header';
 import { DashboardView } from './components/DashboardView';
 import { MembersView } from './components/MembersView';
 import { MonthlyScheduleView } from './components/MonthlyScheduleView';
-import { ReplacementsView } from './components/ReplacementsView';
-import { DisciplinaryView } from './components/DisciplinaryView';
+import { MonthlyCalendarView } from './components/MonthlyCalendarView';
+import { PendingView } from './components/PendingView';
 import { CertificatesView } from './components/CertificatesView';
 import { MemberDetailModal } from './components/MemberDetailModal';
 import { CertificateModal } from './components/CertificateModal';
@@ -14,7 +14,7 @@ import { LeagueSettingsModal } from './components/LeagueSettingsModal';
 import { LoginScreen } from './components/LoginScreen';
 import { useAuth } from './context/AuthContext';
 
-import { Member, LeagueConfig, ShiftRecord, RoleInLeague, ReplacementRecord, WarningRecord } from './types/league';
+import { Member, LeagueConfig, ShiftRecord, RoleInLeague, ReplacementRecord, WarningRecord, DayShiftSlots } from './types/league';
 import { INITIAL_MEMBERS, DEFAULT_LEAGUE_CONFIG } from './data/initialData';
 import { calculateLeagueStats, calculateReplacementDeadline, syncMemberReplacementsDeadlines } from './utils/leagueCalculations';
 import { formatReferenceMonthYear, formatNumericMonthYear } from './utils/dateUtils';
@@ -36,6 +36,7 @@ function sanitizeForFirestore<T>(obj: T): T {
 
 const STORAGE_MEMBERS_KEY = 'lthac_members_v2';
 const STORAGE_CONFIG_KEY = 'lthac_config_v2';
+const STORAGE_ROSTER_LOCAL_KEY = 'lthac_monthly_roster_local_v1';
 
 const OFFICIAL_COORD_NAMES = [
   'pedro ortolan',
@@ -205,6 +206,18 @@ export default function App() {
     return DEFAULT_LEAGUE_CONFIG;
   });
 
+  const [escalasRoster, setEscalasRoster] = useState<Record<string, DayShiftSlots>>(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_ROSTER_LOCAL_KEY);
+      if (stored) {
+        return JSON.parse(stored);
+      }
+    } catch (e) {
+      console.error('Failed to parse cached escalas roster', e);
+    }
+    return {};
+  });
+
   // Current View Tab
   const [currentTab, setCurrentTab] = useState<string>('members');
 
@@ -291,9 +304,28 @@ export default function App() {
       handleFirestoreError(error, OperationType.GET, 'members');
     });
 
+    // 3. Listen in real-time to escalas collection (YYYY-MM-DD documents)
+    const escalasColRef = collection(db, 'escalas');
+    const unsubscribeEscalas = onSnapshot(escalasColRef, (snapshot) => {
+      const nextRoster: Record<string, DayShiftSlots> = {};
+      snapshot.forEach((docSnap) => {
+        const data = docSnap.data() as Partial<DayShiftSlots>;
+        nextRoster[docSnap.id] = {
+          diurno: typeof data.diurno === 'string' ? data.diurno : '',
+          noturno1: typeof data.noturno1 === 'string' ? data.noturno1 : '',
+          noturno2: typeof data.noturno2 === 'string' ? data.noturno2 : '',
+        };
+      });
+      setEscalasRoster(nextRoster);
+      localStorage.setItem(STORAGE_ROSTER_LOCAL_KEY, JSON.stringify(nextRoster));
+    }, (error) => {
+      handleFirestoreError(error, OperationType.GET, 'escalas');
+    });
+
     return () => {
       unsubscribeConfig();
       unsubscribeMembers();
+      unsubscribeEscalas();
     };
   }, [isAuthenticated, isCoordination]);
 
@@ -355,10 +387,31 @@ export default function App() {
 
   const handleSaveConfig = async (newConfig: LeagueConfig) => {
     const cleanConfig = sanitizeForFirestore(newConfig);
+    setConfig(cleanConfig);
+    localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(cleanConfig));
     try {
       await setDoc(doc(db, 'config', 'league'), cleanConfig);
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'config/league');
+    }
+  };
+
+  const effectiveMonthlyRoster: Record<string, DayShiftSlots> = {
+    ...(config.monthlyRoster || {}),
+    ...escalasRoster,
+  };
+
+  const handleSaveDayRoster = async (dateKey: string, slots: DayShiftSlots) => {
+    const cleanSlots: DayShiftSlots = {
+      diurno: (slots.diurno || '').trim().slice(0, 120),
+      noturno1: (slots.noturno1 || '').trim().slice(0, 120),
+      noturno2: (slots.noturno2 || '').trim().slice(0, 120),
+    };
+
+    try {
+      await setDoc(doc(db, 'escalas', dateKey), cleanSlots);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, `escalas/${dateKey}`);
     }
   };
 
@@ -810,16 +863,16 @@ export default function App() {
             />
           )}
 
-          {currentTab === 'replacements' && (
-            <ReplacementsView
+          {currentTab === 'roster' && (
+            <MonthlyCalendarView
+              roster={effectiveMonthlyRoster}
+              onSaveDayRoster={handleSaveDayRoster}
               members={visibleMembers}
-              onUpdateMember={handleUpdateMember}
-              onSelectMember={setSelectedMember}
             />
           )}
 
-          {currentTab === 'disciplinary' && (
-            <DisciplinaryView
+          {currentTab === 'pending' && (
+            <PendingView
               members={visibleMembers}
               onUpdateMember={handleUpdateMember}
               onSelectMember={setSelectedMember}

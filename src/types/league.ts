@@ -55,7 +55,14 @@ export interface WarningRecord {
   reason: string;
   severity: 'leve' | 'moderada' | 'grave';
   active: boolean;
+  status?: 'ativa' | 'justificada' | 'arquivada';
   notes?: string;
+}
+
+export interface DayShiftSlots {
+  diurno: string;
+  noturno1: string;
+  noturno2: string;
 }
 
 export interface Member {
@@ -108,6 +115,7 @@ export interface LeagueConfig {
   requireAllReplacementsCompleted: boolean; // true
   cityState: string;
   leadershipBoard?: LeadershipMemberConfig[];
+  monthlyRoster?: Record<string, DayShiftSlots>;
 }
 
 export interface CertificateEligibility {

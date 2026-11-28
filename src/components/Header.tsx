@@ -4,11 +4,11 @@ import {
   LayoutGrid, 
   Users, 
   Award, 
-  AlertTriangle, 
-  Repeat, 
+  AlertCircle, 
   LogOut,
   ShieldAlert,
   FileSpreadsheet,
+  Calendar,
   Menu,
   X,
   Plus,
@@ -40,8 +40,22 @@ export const Header: React.FC<HeaderProps> = ({
   eligibleCertificatesCount,
   pendingReplacementsCount,
 }) => {
-  const { isCoordination, logout } = useAuth();
+  const { isCoordination, escalaProfile, profileLabel, logout } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const profileBadgeDesktopClass =
+    escalaProfile === 'coordenacao'
+      ? 'border-amber-500/40 text-amber-300 shadow-xs'
+      : escalaProfile === 'interno'
+      ? 'border-sky-500/40 text-sky-300 shadow-xs'
+      : 'border-blue-500/40 text-blue-300 shadow-xs';
+
+  const profileBadgeMobileClass =
+    escalaProfile === 'coordenacao'
+      ? 'bg-amber-500/10 border-amber-500/30 text-amber-300'
+      : escalaProfile === 'interno'
+      ? 'bg-sky-500/10 border-sky-500/30 text-sky-300'
+      : 'bg-blue-500/10 border-blue-500/30 text-blue-300';
 
   // Navigation Items
   const allNavItems = [
@@ -62,25 +76,25 @@ export const Header: React.FC<HeaderProps> = ({
     },
     { 
       id: 'schedule', 
-      label: 'Planilha', 
-      shortLabel: 'Planilha',
+      label: 'Registros', 
+      shortLabel: 'Registros',
       desc: 'Grade mensal de plantões e escalas',
       icon: FileSpreadsheet 
     },
     { 
-      id: 'replacements', 
-      label: 'Reposições', 
-      shortLabel: 'Reposição',
-      desc: 'Pendências, prazos e quitações',
-      icon: Repeat, 
-      alert: pendingReplacementsCount > 0 ? pendingReplacementsCount : undefined 
+      id: 'roster', 
+      label: 'Escala', 
+      shortLabel: 'Escala',
+      desc: 'Calendário mensal de plantões Diurno e Noturno',
+      icon: Calendar 
     },
     { 
-      id: 'disciplinary', 
-      label: 'Advertências', 
-      shortLabel: 'ADVs',
-      desc: 'Conselho disciplinar e advertências',
-      icon: AlertTriangle 
+      id: 'pending', 
+      label: 'REPs/ADVs', 
+      shortLabel: 'REPs/ADVs',
+      desc: 'Reposições, prazos e advertências',
+      icon: AlertCircle, 
+      alert: pendingReplacementsCount > 0 ? pendingReplacementsCount : undefined 
     },
     { 
       id: 'certificates', 
@@ -169,13 +183,9 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="flex items-center gap-2.5 shrink-0">
               <PWAInstallButton />
 
-              <div className={`flex items-center gap-1.5 px-3.5 py-2 bg-[#080d16] border rounded-xl text-xs font-bold ${
-                isCoordination 
-                  ? 'border-amber-500/40 text-amber-300 shadow-xs' 
-                  : 'border-blue-500/40 text-blue-300 shadow-xs'
-              }`}>
+              <div className={`flex items-center gap-1.5 px-3.5 py-2 bg-[#080d16] border rounded-xl text-xs font-bold ${profileBadgeDesktopClass}`}>
                 <ShieldAlert className="w-4 h-4 shrink-0" />
-                <span>{isCoordination ? 'Admin' : 'Leitor'}</span>
+                <span>{profileLabel}</span>
               </div>
 
               <button
@@ -211,13 +221,9 @@ export const Header: React.FC<HeaderProps> = ({
 
             {/* Quick Actions & Hamburger Toggle */}
             <div className="flex items-center gap-1.5 shrink-0">
-              <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border ${
-                isCoordination 
-                  ? 'bg-amber-500/10 border-amber-500/30 text-amber-300' 
-                  : 'bg-blue-500/10 border-blue-500/30 text-blue-300'
-              }`}>
+              <div className={`flex items-center gap-1 px-2 py-1 rounded-lg text-[10px] font-bold border ${profileBadgeMobileClass}`}>
                 <ShieldAlert className="w-3 h-3 shrink-0" />
-                <span>{isCoordination ? 'Admin' : 'Leitor'}</span>
+                <span>{profileLabel}</span>
               </div>
 
               <button
@@ -270,12 +276,24 @@ export const Header: React.FC<HeaderProps> = ({
               {/* User Role Card */}
               <div className="p-3 bg-slate-900/90 border border-slate-800 rounded-xl flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
-                  <div className={`p-1.5 rounded-lg ${isCoordination ? 'bg-amber-500/20 text-amber-300' : 'bg-blue-500/20 text-blue-300'}`}>
+                  <div className={`p-1.5 rounded-lg ${
+                    escalaProfile === 'coordenacao'
+                      ? 'bg-amber-500/20 text-amber-300'
+                      : escalaProfile === 'interno'
+                      ? 'bg-sky-500/20 text-sky-300'
+                      : 'bg-blue-500/20 text-blue-300'
+                  }`}>
                     <ShieldAlert className="w-4 h-4" />
                   </div>
                   <div>
-                    <p className="text-white font-bold">{isCoordination ? 'Coordenação / Admin' : 'Modo Leitor'}</p>
-                    <p className="text-[10px] text-slate-400">{isCoordination ? 'Acesso total a edições' : 'Apenas consulta de dados'}</p>
+                    <p className="text-white font-bold">
+                      {escalaProfile === 'coordenacao'
+                        ? 'Coordenação / Admin'
+                        : escalaProfile === 'interno'
+                        ? 'Perfil Interno'
+                        : 'Perfil Ligante'}
+                    </p>
+                    <p className="text-[10px] text-slate-400">{isCoordination ? 'Acesso total a edições' : 'Consulta geral e escala liberada'}</p>
                   </div>
                 </div>
               </div>

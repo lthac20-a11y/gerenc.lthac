@@ -146,7 +146,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
         {/* Pending Replacements */}
         <div 
-          onClick={() => onNavigateTab('replacements')}
+          onClick={() => onNavigateTab('pending')}
           className="bg-slate-900/80 hover:bg-slate-800/80 border border-slate-800 rounded-2xl p-3 shadow-sm transition-all duration-150 active:scale-[0.98] cursor-pointer group"
         >
           <div className="flex items-center justify-between">
@@ -266,7 +266,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <button
                 type="button"
-                onClick={() => onNavigateTab('replacements')}
+                onClick={() => onNavigateTab('pending')}
                 className="text-xs text-amber-400 hover:text-amber-300 font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 px-2 py-0.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition-all cursor-pointer active:scale-95"
               >
                 <span>Ver todos</span>
@@ -319,7 +319,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
               <button
                 type="button"
-                onClick={() => onNavigateTab('disciplinary')}
+                onClick={() => onNavigateTab('pending')}
                 className="text-xs text-rose-400 hover:text-rose-300 font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 px-2 py-0.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition-all cursor-pointer active:scale-95"
               >
                 <span>Ver todos</span>

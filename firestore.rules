@@ -11,12 +11,81 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function hasEmail() {
+      return isSignedIn()
+        && ('email' in request.auth.token)
+        && request.auth.token.email is string;
+    }
+
     function isCoordination() {
-      return isSignedIn() && request.auth.token.email == "lthac20@gmail.com";
+      return hasEmail() && request.auth.token.email.lower() == "lthac20@gmail.com";
+    }
+
+    function isInterno() {
+      return hasEmail() && request.auth.token.email.lower() == "internoslthac@gmail.com";
+    }
+
+    function isLigante() {
+      return hasEmail() && !isCoordination() && !isInterno();
+    }
+
+    function incoming() {
+      return request.resource.data;
     }
 
     function isValidId(id) {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidMonthId(monthId) {
+      return monthId is string && monthId.matches('^\\d{4}-\\d{2}$');
+    }
+
+    function isValidDateId(dateId) {
+      return dateId is string && dateId.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidEscalaLiberacao(data) {
+      return data is map
+        && data.keys().hasAll(['internos', 'ligantes'])
+        && data.keys().hasOnly(['internos', 'ligantes'])
+        && data.internos is bool
+        && data.ligantes is bool;
+    }
+
+    function isValidEscalaDay(data) {
+      return data is map
+        && data.keys().hasAll(['diurno', 'noturno1', 'noturno2'])
+        && data.keys().hasOnly(['diurno', 'noturno1', 'noturno2'])
+        && data.diurno is string && data.diurno.size() <= 120
+        && data.noturno1 is string && data.noturno1.size() <= 120
+        && data.noturno2 is string && data.noturno2.size() <= 120;
+    }
+
+    function monthIdFromDate(dateId) {
+      return dateId[0:7];
+    }
+
+    function hasLiberacaoDoc(monthId) {
+      return exists(/databases/$(database)/documents/escala_liberacoes/$(monthId));
+    }
+
+    function liberacaoDoc(monthId) {
+      return get(/databases/$(database)/documents/escala_liberacoes/$(monthId));
+    }
+
+    function isMonthUnlockedForInternos(monthId) {
+      return hasLiberacaoDoc(monthId) && liberacaoDoc(monthId).data.internos == true;
+    }
+
+    function isMonthUnlockedForLigantes(monthId) {
+      return hasLiberacaoDoc(monthId) && liberacaoDoc(monthId).data.ligantes == true;
+    }
+
+    function canEditEscalaDate(dateId) {
+      return isCoordination()
+        || (isInterno() && isMonthUnlockedForInternos(monthIdFromDate(dateId)))
+        || (isLigante() && isMonthUnlockedForLigantes(monthIdFromDate(dateId)));
     }
 
     // Rules for members collection
@@ -29,6 +98,23 @@ service cloud.firestore {
     match /config/league {
       allow read: if isSignedIn();
       allow write: if isCoordination();
+    }
+
+    // Rules for monthly schedule release control (escala_liberacoes/{YYYY-MM})
+    match /escala_liberacoes/{monthId} {
+      allow read: if isSignedIn();
+      allow create, update: if isCoordination() && isValidMonthId(monthId) && isValidEscalaLiberacao(incoming());
+      allow delete: if isCoordination() && isValidMonthId(monthId);
+    }
+
+    // Rules for daily schedule slots (escalas/{YYYY-MM-DD})
+    match /escalas/{dateId} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn()
+        && isValidDateId(dateId)
+        && isValidEscalaDay(incoming())
+        && canEditEscalaDate(dateId);
+      allow delete: if isCoordination() && isValidDateId(dateId);
     }
   }
 }

@@ -70,12 +70,14 @@ interface ReplacementsViewProps {
   members: Member[];
   onUpdateMember: (updated: Member) => void;
   onSelectMember: (member: Member) => void;
+  embedded?: boolean;
 }
 
 export const ReplacementsView: React.FC<ReplacementsViewProps> = ({
   members,
   onUpdateMember,
   onSelectMember,
+  embedded = false,
 }) => {
   const { isCoordination } = useAuth();
   const [filter, setFilter] = useState<'pendentes' | 'todas'>('pendentes');
@@ -321,7 +323,7 @@ export const ReplacementsView: React.FC<ReplacementsViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-between space-y-4 sm:space-y-6 w-full max-w-full pb-16">
+    <div className={embedded ? "space-y-4 sm:space-y-6 w-full max-w-full" : "min-h-screen flex flex-col justify-between space-y-4 sm:space-y-6 w-full max-w-full pb-16"}>
       {feedbackMsg && (
         <div className="bg-emerald-950/80 border border-emerald-700/60 text-emerald-200 px-4 py-3 rounded-xl text-xs font-medium flex items-center justify-between shadow-lg">
           <span className="flex items-center gap-2">
@@ -350,18 +352,6 @@ export const ReplacementsView: React.FC<ReplacementsViewProps> = ({
               Gestão de Reposições
             </h2>
           </div>
-
-          {isCoordination && (
-            <button
-              type="button"
-              onClick={() => setIsAddModalOpen(true)}
-              className="px-3 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg shadow-xs transition-all cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-1.5 active:scale-95"
-              title="Lançar nova reposição manualmente"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Nova Reposição</span>
-            </button>
-          )}
         </div>
 
         {/* Faixa Única (2 Colunas) com as métricas compactas focadas em pendências */}
@@ -588,7 +578,7 @@ export const ReplacementsView: React.FC<ReplacementsViewProps> = ({
       </div>
 
       {/* Grouped Replacements Accordion List */}
-      <div className="space-y-2 pb-20">
+      <div className={embedded ? "space-y-2" : "space-y-2 pb-20"}>
         {memberGroups.length === 0 ? (
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-8 text-center text-slate-400 text-xs">
             <CheckCircle2 className="w-7 h-7 text-emerald-400 mx-auto mb-2" />
