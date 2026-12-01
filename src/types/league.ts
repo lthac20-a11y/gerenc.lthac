@@ -57,6 +57,8 @@ export interface WarningRecord {
   active: boolean;
   status?: 'ativa' | 'justificada' | 'arquivada';
   notes?: string;
+  archiveReason?: string;
+  archivedAt?: string;
 }
 
 export interface DayShiftSlots {

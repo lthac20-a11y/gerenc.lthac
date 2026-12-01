@@ -284,6 +284,7 @@ export const MembersView: React.FC<MembersViewProps> = ({
           filteredActiveMembers.map((member) => {
             const activeTime = calculateActiveTime(member.entryDate);
             const activeWarnings = member.warnings.filter(w => w.active).length;
+            const archivedWarnings = member.warnings.filter(w => !w.active).length;
             const fjCount = member.justifiedAbsences.length;
             const fnjCount = member.unjustifiedAbsences.length;
             const pendingRep = member.replacements.filter(r => !r.completed).length;
@@ -401,6 +402,11 @@ export const MembersView: React.FC<MembersViewProps> = ({
                   }`}>
                     <span className="text-[10px] font-sans font-medium text-slate-400">ADV</span>
                     <span>{activeWarnings}</span>
+                    {archivedWarnings > 0 && (
+                      <span className="text-[10px] text-slate-400 font-normal" title="Advertências arquivadas">
+                        |{archivedWarnings}
+                      </span>
+                    )}
                   </div>
 
                   <div className={`py-1 px-1 rounded-md border text-xs flex items-center justify-center gap-1 ${
@@ -576,6 +582,7 @@ export const MembersView: React.FC<MembersViewProps> = ({
                 filteredActiveMembers.map((member, index) => {
                   const activeTime = calculateActiveTime(member.entryDate);
                   const activeWarnings = member.warnings.filter(w => w.active).length;
+                  const archivedWarnings = member.warnings.filter(w => !w.active).length;
                   const fjCount = member.justifiedAbsences.length;
                   const fnjCount = member.unjustifiedAbsences.length;
                   const pendingRep = member.replacements.filter(r => !r.completed).length;
@@ -674,12 +681,17 @@ export const MembersView: React.FC<MembersViewProps> = ({
 
                       {/* 5. Advertências (ADV) */}
                       <td className="py-4 px-3 text-center whitespace-nowrap">
-                        <span className={`inline-flex items-center justify-center font-mono text-xs sm:text-sm font-bold px-3 py-1 rounded-lg tabular-nums ${
+                        <span className={`inline-flex items-center justify-center gap-1.5 font-mono text-xs sm:text-sm font-bold px-3 py-1 rounded-lg tabular-nums ${
                           activeWarnings > 0 
                             ? 'bg-rose-500/25 text-rose-200 border border-rose-500/40' 
                             : 'bg-slate-950 text-slate-300 border border-slate-800'
                         }`}>
-                          {activeWarnings}
+                          <span>{activeWarnings}</span>
+                          {archivedWarnings > 0 && (
+                            <span className="text-xs text-slate-400 font-medium" title="Advertências arquivadas">
+                              | {archivedWarnings} arq.
+                            </span>
+                          )}
                         </span>
                       </td>
 

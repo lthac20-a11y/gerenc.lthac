@@ -426,6 +426,9 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
     if (editingWarning.warning.status) return editingWarning.warning.status;
     return editingWarning.warning.active ? 'ativa' : 'arquivada';
   });
+  const [archiveReason, setArchiveReason] = useState(
+    editingWarning?.warning.archiveReason || ''
+  );
 
   useEffect(() => {
     if (editingWarning) {
@@ -437,6 +440,7 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
         editingWarning.warning.status ||
           (editingWarning.warning.active ? 'ativa' : 'arquivada')
       );
+      setArchiveReason(editingWarning.warning.archiveReason || '');
     }
   }, [editingWarning]);
 
@@ -457,6 +461,9 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
               severity,
               status,
               active: isActive,
+              ...(status === 'arquivada' && archiveReason.trim()
+                ? { archiveReason: archiveReason.trim() }
+                : {}),
             }
           : w
       );
@@ -473,6 +480,9 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
         severity,
         status,
         active: isActive,
+        ...(status === 'arquivada' && archiveReason.trim()
+          ? { archiveReason: archiveReason.trim() }
+          : {}),
       };
 
       onUpdateMember({
@@ -584,6 +594,21 @@ export const QuickWarningModal: React.FC<QuickWarningModalProps> = ({
               className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white"
             />
           </div>
+
+          {status === 'arquivada' && (
+            <div>
+              <label className="text-slate-300 uppercase font-semibold block text-[10px] mb-1">
+                Motivo do Arquivamento
+              </label>
+              <textarea
+                rows={2}
+                placeholder="Descreva o motivo do arquivamento..."
+                value={archiveReason}
+                onChange={e => setArchiveReason(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-white"
+              />
+            </div>
+          )}
 
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-800">
             <button

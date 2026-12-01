@@ -139,9 +139,13 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
     return (member.replacements || []).filter(r => !r.completed);
   }, [member.replacements]);
 
-  // Active warnings count
+  // Active and archived warnings count
   const activeWarningsCount = useMemo(() => {
     return (member.warnings || []).filter(w => w.active).length;
+  }, [member.warnings]);
+
+  const archivedWarningsCount = useMemo(() => {
+    return (member.warnings || []).filter(w => !w.active).length;
   }, [member.warnings]);
 
   // Grouped shifts
@@ -268,11 +272,21 @@ export const MemberDetailModal: React.FC<MemberDetailModalProps> = ({
 
             <div className="bg-slate-800/50 p-2 rounded-lg border border-slate-700/50">
               <span className="text-[10px] text-slate-400 uppercase font-semibold block truncate">Advertências</span>
-              <span className={`text-sm font-bold font-mono block mt-0.5 ${
-                activeWarningsCount > 0 ? 'text-rose-400' : 'text-slate-400'
-              }`}>
-                {activeWarningsCount} ADV
-              </span>
+              <div className="flex items-center justify-center gap-1.5 font-mono font-bold mt-0.5 flex-wrap">
+                <span className={`text-sm ${
+                  activeWarningsCount > 0 ? 'text-rose-400' : 'text-slate-400'
+                }`}>
+                  {activeWarningsCount} ADV
+                </span>
+                {archivedWarningsCount > 0 && (
+                  <>
+                    <span className="text-slate-600 text-xs">|</span>
+                    <span className="text-xs text-slate-400" title="Advertências arquivadas">
+                      {archivedWarningsCount} Arq.
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
